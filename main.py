@@ -1,48 +1,55 @@
-import random as rd
+import sys
+from board import gen_board, print_board
+from PySide6 import QtCore, QtWidgets, QtGui
+from PySide6.QtCore import Qt
 
-def gen_board(w, h, bombs):
-    width, height = w, h
-    board = []
-    bomb_count = bombs
+class Board(QtWidgets.QWidget):
+    def __init__(self,width,height,board):
+        super().__init__()
 
-    for i in range(height):
-        board.append([0 for _ in range(width)])
+        self.board = board
+        self.layout = QtWidgets.QVBoxLayout(self)
+        self.canvas = QtGui.QPixmap(width,height)
+        self.canvas.fill(Qt.black)
+        self.label = QtWidgets.QLabel()
+        self.label.setPixmap(self.canvas)
+        self.layout.addWidget(self.label)
+        rows = len(self.board)
+        cols = len(self.board[0])
+        size = width/cols
+        total_height = (height-rows*size)/2
+        for row in range(rows):
+            for col in range(cols):
+                self.draw_square(col*size,row*size+total_height,size,size,row,col)
 
-    for bomb in range(bomb_count):
-        row, col = rd.randint(0,height-1), rd.randint(0,width-1)
-        if board[row][col] != 9:
-            board[row][col] = 9
+    def draw_square(self, x, y, width, height, row, col):
+        painter = QtGui.QPainter(self.canvas)
+        painter.setPen(QtCore.Qt.GlobalColor.black)
+        painter.setBrush(QtCore.Qt.GlobalColor.gray)
+        painter.drawRect(x,y,width,height)
 
-    for i, row in enumerate(board):
-        for j, col in enumerate(row):
-            count = 0
-            if board[i][j] != 9:
-                if i-1 >= 0:
-                    if board[i-1][j] == 9: count += 1
-                    if j-1 >= 0:
-                        if board[i-1][j-1] == 9: count += 1
-                    if j+1 < width:
-                        if board[i-1][j+1] == 9: count += 1
-                if i+1 < height:
-                    if board[i+1][j] == 9: count += 1
-                    if j-1 >= 0:
-                        if board[i+1][j-1] == 9: count += 1
-                    if j+1 < width:
-                        if board[i+1][j+1] == 9: count += 1
-                if j-1 >= 0:
-                    if board[i][j-1] == 9: count += 1
-                if j+1 < width:
-                    if board[i][j+1] == 9: count += 1
-                board[i][j] = count
-    return board
+        painter.setPen(QtCore.Qt.GlobalColor.black)
+        font = painter.font()
+        font.setPointSize(int(width/3))
+        painter.setFont(font)
 
-def print_board(board):
+        rect = QtCore.QRectF(x,y,width,height)
+        if self.board[row][col] == 9:
+            painter.drawText(rect, Qt.AlignCenter, '*')
+        else:
+            painter.drawText(rect, Qt.AlignCenter, str(self.board[row][col]))
+        painter.end()
+        self.label.setPixmap(self.canvas)
+
+if __name__ == "__main__":
+    app = QtWidgets.QApplication([])
+
+    board = gen_board(30,16,99)
+    #print_board(board)
+    main = Board(1080,720,board)
+    main.show()
     for row in board:
-        line = ""
         for col in row:
-            if col == 9: line += "* "
-            else: line += f"{col} "
-        print(line)
+            pass
 
-board = gen_board(30,16,99)
-print_board(board)
+    sys.exit(app.exec())
